@@ -1,5 +1,5 @@
 import datetime as dt
-TITLE = 'CEDIF Saint-Antoine — Planning du 8 au 13 décembre 2026 (lundi 7 déjà travaillé)'
+TITLE = 'CEDIF Saint-Antoine — Planning du 8 au 13 décembre 2026'
 EMP = ['Yassine', 'Rose', 'Emma', 'Salia']
 # Heures visées cette semaine : contrat + 5h supplémentaires (Salia : intérim 20h)
 CONTRAT = {'Yassine': 40, 'Rose': 40, 'Emma': 25, 'Salia': 20}

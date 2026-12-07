@@ -71,7 +71,6 @@ def render(P, out):
     ws.column_dimensions['I'].width = 13
     r = 1
     ws.cell(r, 1, P['TITLE']).font = Font(name=F, bold=True, size=16); r += 1
-    ws.cell(r, 1, 'Horaires magasin : lundi → samedi 09:50 – 19:40 · dimanche 10:50 – 19:10 · pause d’1h non payée').font = Font(name=F, size=10, color='555555'); r += 1
     for k, (t, lab) in enumerate(LEG):
         c = ws.cell(r, 2 + k, lab); c.fill = fill(STY[t][0]); c.font = Font(name=F, size=9, bold=True, color=STY[t][1]); c.alignment = CENTER; c.border = B
     ws.row_dimensions[r].height = 26; r += 2
