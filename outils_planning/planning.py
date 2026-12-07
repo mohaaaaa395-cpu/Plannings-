@@ -18,7 +18,7 @@ JOURS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'
 MOIS = ['', 'janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août',
         'septembre', 'octobre', 'novembre', 'décembre']
 COLORS = {'Yassine': 'DBEAFE', 'Rose': 'FCE7F3', 'Jennyfer': 'DCFCE7', 'Sara': 'FFEDD5',
-          'Emma': 'EDE9FE', 'Intérim': 'E5E7EB'}
+          'Emma': 'EDE9FE', 'Intérim': 'E5E7EB', 'Salia': 'FEF9C3'}
 
 def m(t): h, mi = t.split(':'); return int(h) * 60 + int(mi)
 def dur(segs): return sum(m(b) - m(a) for a, b in segs)
@@ -88,7 +88,7 @@ def render(P, out):
         r += 1
         emps = [e for e in P['EMP'] if P['CONTRAT'].get(e) or any(e in d for d in days)]
         for e in emps:
-            c = ws.cell(r, 1, f"{e}\ncontrat {P['CONTRAT'][e]}h" if P['CONTRAT'].get(e) else e)
+            c = ws.cell(r, 1, f"{e}\n{P.get('LABEL', {}).get(e) or 'contrat %dh' % P['CONTRAT'][e]}" if P['CONTRAT'].get(e) else e)
             c.font = Font(name=F, bold=True, size=10); c.alignment = CENTER; c.border = B
             total = 0
             for i, d in enumerate(days):
@@ -135,6 +135,7 @@ def cols(first):  # matin début, fin, après-midi début, fin ; calc matin, cal
 
 def fill_template(P, src, out):
     wb = load_workbook(src); ws = wb.active
+    FC = P.get('FIRST_COL', FIRST_COL)
     ref = {c: ws[f'{c}{TPL+1}'].value for c in CALC}
     # Rétablir dans les blocs 1 et 2 les formules / libellés du bloc 3 (modèle complet)
     for top in BLOCKS[:2]:
@@ -156,9 +157,9 @@ def fill_template(P, src, out):
             ws[f'{col}{top+8}'] = f'=SUM({col}{top+1}:{col}{top+7})'
     # Salariés en plus (ex. Emma) : copier le bloc de Sara (AA:AG) vers une nouvelle colonne
     for e in P['EMP']:
-        if e not in FIRST_COL or e in ('Yassine', 'Rose', 'Jennyfer', 'Sara'): continue
+        if e not in FC or CI(FC[e]) <= CI('AG'): continue
         if not any(e in d for _, days in P['WEEKS'] for d in days): continue
-        off = CI(FIRST_COL[e]) - CI('AA')
+        off = CI(FC[e]) - CI('AA')
         for k in range(7):
             ws.column_dimensions[L(CI('AA') + k + off)].width = ws.column_dimensions[L(CI('AA') + k)].width
         for top in BLOCKS:
@@ -180,7 +181,7 @@ def fill_template(P, src, out):
         end = start + dt.timedelta(days=6)
         per = (f"du {start.day} au {end.day} {MOIS[end.month]}" if start.month == end.month
                else f"du {start.day} {MOIS[start.month]} au {end.day} {MOIS[end.month]}")
-        for e, first in FIRST_COL.items():
+        for e, first in FC.items():
             if e not in P['EMP'] or (e == 'Emma' and not any(e in d for d in days)): continue
             ws[f'{first}{top-2}'] = f"{TITLE_NAME.get(e, e)} {per}"
             inp, _ = cols(first)
@@ -198,6 +199,13 @@ def fill_template(P, src, out):
                 else: am, pm = v[0], None
                 for seg, (c1, c2) in ((am, inp[:2]), (pm, inp[2:])):
                     if seg: ws[f'{c1}{r}'] = T(seg[0]); ws[f'{c2}{r}'] = T(seg[1])
+    # Blocs non utilisés (période plus courte que 3 semaines) : vidés et masqués
+    for top in BLOCKS[len(P['WEEKS']):]:
+        for first in set(FC.values()) | set(FIRST_COL.values()):
+            ws[f'{first}{top-2}'] = None
+            for r in range(top + 1, top + 8):
+                for c in cols(first)[0]: ws[f'{c}{r}'] = None; ws[f'{c}{r}'].comment = None
+        for r in range(top - 2, top + 10): ws.row_dimensions[r].hidden = True
     ws['D3'] = dt.datetime.combine(P['WEEKS'][0][0], dt.time())
     ws.title = f"{P['WEEKS'][0][0]:%d.%m} au {(P['WEEKS'][-1][0] + dt.timedelta(days=6)):%d.%m}"
     wb.save(out)
