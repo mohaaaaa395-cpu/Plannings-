@@ -10,14 +10,14 @@ FIRST_COL = {'Yassine': 'C', 'Rose': 'K', 'Emma': 'S', 'Salia': 'AA'}
 W = [
  # Lundi 7 : déjà travaillé (inchangé)
  {'Emma': [('09:50', '14:00'), ('15:00', '17:30')], 'Yassine': [('11:40', '15:00'), ('16:00', '19:40')]},
- # Mardi 8 : Rose + Yassine ouvrent ensemble (commande), Emma ferme
- {'Rose': [('09:50', '13:00'), ('14:00', '18:50')], 'Yassine': [('09:50', '14:00'), ('15:00', '17:50')],
+ # Mardi 8 : Yassine en repos, Rose ouvre et passe la commande seule ; Salia en renfort, Emma ferme
+ {'Rose': [('09:50', '13:00'), ('14:00', '18:50')], 'Salia': [('10:30', '14:00')],
   'Emma': [('12:30', '15:30'), ('16:00', '19:40')]},
  # Mercredi 9 : Rose + Emma ouvrent, Yassine ferme
  {'Rose': [('09:50', '13:00'), ('14:00', '18:50')], 'Emma': [('09:50', '15:30')],
   'Yassine': [('11:40', '14:00'), ('15:00', '19:40')]},
- # Jeudi 10 : Yassine en repos (5 jours d'affilée max)
- {'Rose': [('09:50', '14:00'), ('15:00', '18:50')], 'Salia': [('12:30', '16:00')],
+ # Jeudi 10 : Yassine ferme avec Emma
+ {'Rose': [('09:50', '14:00'), ('15:00', '18:50')], 'Yassine': [('11:40', '15:00'), ('16:00', '19:40')],
   'Emma': [('13:20', '15:00'), ('15:20', '19:40')]},
  # Vendredi 11 (Emma indispo)
  {'Rose': [('09:50', '14:00'), ('15:00', '18:50')], 'Salia': [('12:00', '16:40')],
