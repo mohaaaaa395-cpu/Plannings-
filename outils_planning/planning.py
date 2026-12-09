@@ -85,9 +85,10 @@ def render(P, out):
         for j, h in enumerate(heads):
             c = ws.cell(r, 1 + j, h); c.font = Font(name=F, bold=True, size=10); c.fill = fill('E5E7EB'); c.alignment = CENTER; c.border = B
         r += 1
-        emps = [e for e in P['EMP'] if P['CONTRAT'].get(e) or any(e in d for d in days)]
+        CT = P.get('CONTRAT_SEM', {}).get(wi, P['CONTRAT']); LB = P.get('LABEL_SEM', {}).get(wi, P.get('LABEL', {}))
+        emps = [e for e in P['EMP'] if CT.get(e) or any(e in d for d in days)]
         for e in emps:
-            c = ws.cell(r, 1, f"{e}\n{P.get('LABEL', {}).get(e) or 'contrat %dh' % P['CONTRAT'][e]}" if P['CONTRAT'].get(e) else e)
+            c = ws.cell(r, 1, f"{e}\n{LB.get(e) or 'contrat %dh' % CT[e]}" if CT.get(e) else e)
             c.font = Font(name=F, bold=True, size=10); c.alignment = CENTER; c.border = B
             total = 0
             for i, d in enumerate(days):
@@ -98,7 +99,7 @@ def render(P, out):
                     lab, mins = v; total += mins
                     t = 'ferme' if lab == 'FÉRIÉ' else 'sem' if 'SÉMIN' in lab else 'abs'
                     lab = (lab.replace('SÉMINAIRE ', 'Séminaire\n').replace('INDISPONIBLE', 'Indispo')
-                              .replace('CONGÉ', 'Congé').replace('FÉRIÉ', 'Férié\nnon travaillé'))
+                              .replace('CONGÉ', 'Congé').replace('ARRÊT', 'Arrêt').replace('FÉRIÉ', 'Férié\nnon travaillé'))
                     txt = lab + (f"\n{fmt(mins)}" if mins else '')
                 else:
                     mins = dur(v); total += mins; t = kind(P, v, i, date)
@@ -106,7 +107,7 @@ def render(P, out):
                 c = ws.cell(r, 2 + i, txt)
                 c.fill = fill(STY[t][0]); c.font = Font(name=F, size=10, color=STY[t][1], bold=t != 'repos'); c.alignment = CENTER; c.border = B
             tc = ws.cell(r, 9, fmt(total)); tc.font = Font(name=F, bold=True, size=12); tc.alignment = CENTER; tc.border = B
-            if P['CONTRAT'].get(e): tc.fill = fill('D9F2E3' if total == P['CONTRAT'][e] * 60 else 'FDECC8')
+            if CT.get(e): tc.fill = fill('D9F2E3' if total == CT[e] * 60 else 'FDECC8')
             ws.row_dimensions[r].height = 58; r += 1
         c = ws.cell(r, 1, 'Présents'); c.font = Font(name=F, italic=True, size=9); c.alignment = CENTER; c.border = B
         for i, d in enumerate(days):
@@ -181,16 +182,23 @@ def fill_template(P, src, out):
         per = (f"du {start.day} au {end.day} {MOIS[end.month]}" if start.month == end.month
                else f"du {start.day} {MOIS[start.month]} au {end.day} {MOIS[end.month]}")
         for e, first in FC.items():
-            if e not in P['EMP'] or (e == 'Emma' and not any(e in d for d in days)): continue
-            ws[f'{first}{top-2}'] = f"{TITLE_NAME.get(e, e)} {per}"
+            if e not in P['EMP']: continue
             inp, _ = cols(first)
+            if CI(first) > CI('AG') and not any(e in d for d in days):  # salarié ajouté absent cette semaine : bloc vidé
+                if any(e in d for _, ds in P['WEEKS'] for d in ds):
+                    ws[f'{first}{top-2}'] = None
+                    for r in range(top + 1, top + 8):
+                        for c in inp: ws[f'{c}{r}'] = None; ws[f'{c}{r}'].comment = None
+                continue
+            ws[f'{first}{top-2}'] = f"{TITLE_NAME.get(e, e)} {per}"
             for i, d in enumerate(days):
                 r = top + 1 + i
                 for c in inp: ws[f'{c}{r}'] = None; ws[f'{c}{r}'].comment = None
                 v = d.get(e)
                 if isinstance(v, tuple):
                     ws[f'{inp[0]}{r}'].comment = Comment({'INDISPONIBLE': 'Indisponible', 'CONGÉ': 'Congé',
-                        'FÉRIÉ': 'Jour férié : non travaillé'}.get(v[0], v[0].title()), 'Planning')
+                        'FÉRIÉ': 'Jour férié : non travaillé'}.get(v[0], v[0].title())
+                        + (f" ({fmt(v[1])} comptées)" if v[1] else ''), 'Planning')
                     continue
                 if not v: continue
                 if len(v) == 2: am, pm = v
