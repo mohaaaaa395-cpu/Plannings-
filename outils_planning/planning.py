@@ -18,7 +18,7 @@ JOURS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'
 MOIS = ['', 'janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août',
         'septembre', 'octobre', 'novembre', 'décembre']
 COLORS = {'Yassine': 'DBEAFE', 'Rose': 'FCE7F3', 'Jennyfer': 'DCFCE7', 'Sara': 'FFEDD5',
-          'Emma': 'EDE9FE', 'Intérim': 'E5E7EB', 'Salia': 'FEF9C3'}
+          'Emma': 'EDE9FE', 'Intérim': 'E5E7EB', 'Salia': 'FEF9C3', 'Nouvelle': 'CCFBF1'}
 
 def m(t): h, mi = t.split(':'); return int(h) * 60 + int(mi)
 def dur(segs): return sum(m(b) - m(a) for a, b in segs)
@@ -184,7 +184,7 @@ def fill_template(P, src, out):
         for e, first in FC.items():
             if e not in P['EMP']: continue
             inp, _ = cols(first)
-            if CI(first) > CI('AG') and not any(e in d for d in days):  # salarié ajouté absent cette semaine : bloc vidé
+            if not any(e in d for d in days):  # salarié absent toute la semaine : bloc vidé
                 if any(e in d for _, ds in P['WEEKS'] for d in ds):
                     ws[f'{first}{top-2}'] = None
                     for r in range(top + 1, top + 8):
